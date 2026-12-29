@@ -13,7 +13,7 @@
 <a class="brand" href="{% url 'home' %}"><span class="brand-mark">C</span><span>CINEVERSE</span></a>
 <nav class="main-nav" aria-label="Main navigation"><a href="{% url 'home' %}#films">Explore films</a><a href="{% url 'home' %}#showtimes">Showtimes</a></nav>
 <div class="header-actions">
-{% if user.is_authenticated %}<a class="user-greeting" href="{% url 'my_reservations' %}">My reservations</a><span class="user-greeting">Hi, {{ user.first_name|default:user.username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-quiet button-small">Sign out</button></form>
+{% if user.is_authenticated %}{% if user.is_staff %}<a class="user-greeting staff-nav-link" href="{% url 'staff_dashboard' %}">Staff console</a>{% endif %}<a class="user-greeting" href="{% url 'my_reservations' %}">My reservations</a><span class="user-greeting">Hi, {{ user.first_name|default:user.username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-quiet button-small">Sign out</button></form>
 {% else %}<a class="button button-quiet button-small" href="{% url 'login' %}">Sign in</a><a class="button button-primary button-small" href="{% url 'signup' %}">Create account</a>{% endif %}
 </div></header>
 <main>{% if messages %}<div class="message-stack">{% for message in messages %}<div class="notice notice-{{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% block content %}{% endblock %}</main>
