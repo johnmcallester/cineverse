@@ -34,7 +34,7 @@ The command is idempotent and does not overwrite existing seat pricing.
 
 ## Staff operations
 
-Authenticated users with `is_staff=True` can use the staff console to add/edit films, create screenings, review today's programme, and inspect recent reservation activity. The Django Admin remains available for advanced user, hall, seat, and reservation administration.
+Authenticated users with `is_staff=True` can use the staff console to add/edit films, create/edit screenings, review today's programme and upcoming showtimes, and search/filter the grouped booking ledger. The Django Admin remains available for advanced user, hall, seat, and reservation administration.
 
 Multi-seat selections are committed atomically as one booking group. Each seat remains a separate reservation row for inventory integrity, but all rows share one customer-facing booking reference. The customer history lists each booking once; the booking ticket shows every seat and the combined amount due. Cancelling a booking cancels all of its seats together.
 
