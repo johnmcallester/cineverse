@@ -7,7 +7,7 @@ from django.db.models import Count, Sum
 from django.utils.timezone import localdate
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from .models import Hall, Movie, Reservation, Screening
+from .models import Hall, Movie, Reservation, Screening, booking_reference
 
 def home(request):
     movies = Movie.objects.filter(is_published=True)
@@ -73,9 +73,11 @@ def seat_selection(request,screening_id):
                     messages.error(request,"This screening has already started.")
                     return redirect("home")
                 created = []
+                group_reference = booking_reference()
                 for seat in chosen:
                     created.append(Reservation.objects.create(
-                        screening=locked_screening,seat=seat,customer=request.user,price_snapshot=seat.price
+                        screening=locked_screening,seat=seat,customer=request.user,
+                        price_snapshot=seat.price,booking_reference=group_reference
                     ))
         except IntegrityError:
             messages.error(request,"A seat was just reserved by another customer. Review availability and try again.")
@@ -92,20 +94,33 @@ def reservation_detail(request,reference):
         Reservation.objects.select_related("screening__movie","screening__hall","seat","customer"),
         reference=reference,customer=request.user
     )
-    if request.method == "POST" and reservation.status == Reservation.Status.CONFIRMED:
+    if reservation.booking_reference:
+        group = Reservation.objects.filter(
+            customer=request.user, booking_reference=reservation.booking_reference
+        ).select_related("screening__movie","screening__hall","seat").order_by("seat__row","seat__number")
+    else:
+        group = Reservation.objects.filter(pk=reservation.pk).select_related(
+            "screening__movie","screening__hall","seat"
+        )
+    if request.method == "POST" and group.filter(status=Reservation.Status.CONFIRMED).exists():
         with transaction.atomic():
-            locked = Reservation.objects.select_for_update().get(pk=reservation.pk)
-            if locked.status == Reservation.Status.CONFIRMED:
-                if locked.screening.starts_at <= timezone.now():
-                    messages.error(request,"A reservation cannot be cancelled after the screening has started.")
-                else:
-                    locked.status=Reservation.Status.CANCELLED
-                    locked.cancelled_at=timezone.now()
-                    locked.save(update_fields=["status","cancelled_at"])
-                    messages.success(request,"Reservation cancelled. The seat is available again.")
+            locked_group = list(group.select_for_update())
+            if locked_group and locked_group[0].screening.starts_at <= timezone.now():
+                messages.error(request,"A reservation cannot be cancelled after the screening has started.")
+            else:
+                for item in locked_group:
+                    if item.status == Reservation.Status.CONFIRMED:
+                        item.status = Reservation.Status.CANCELLED
+                        item.cancelled_at = timezone.now()
+                        item.save(update_fields=["status","cancelled_at"])
+                messages.success(request,"Booking cancelled. All seats in this booking are available again.")
         return redirect("reservation_detail",reference=reference)
-    return render(request,"cinema/reservation_detail.html",{"reservation":reservation})
-
+    reservations = list(group)
+    return render(request,"cinema/reservation_detail.html",{
+        "reservation":reservation,
+        "reservations":reservations,
+        "total_price":sum(item.price_snapshot for item in reservations),
+    })
 
 def staff_required(view_func):
     return user_passes_test(lambda user: user.is_authenticated and user.is_staff)(view_func)
