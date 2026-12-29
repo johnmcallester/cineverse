@@ -21,7 +21,7 @@
     <section class="staff-panel">
       <div class="staff-panel-head"><div><span class="eyebrow">LATEST ACTIVITY</span><h2>Recent <em>reservations.</em></h2></div></div>
       {% for reservation in recent_reservations %}
-      <div class="staff-list-row"><div class="staff-ref">{{ reservation.reference|slice:":8" }}</div><div class="staff-row-main"><strong>{{ reservation.screening.movie.title }} · {{ reservation.seat.row }}{{ reservation.seat.number }}</strong><small>{{ reservation.customer.username }} · {{ reservation.created_at|date:"d M, H:i" }}</small></div><span class="staff-state {% if reservation.status == 'CONFIRMED' %}is-live{% endif %}">{{ reservation.get_status_display|upper }}</span></div>
+      <div class="staff-list-row"><div class="staff-ref">{{ reservation.reference|slice:":8" }}</div><div class="staff-row-main"><strong>{{ reservation.screening.movie.title }} · {% for seat in reservation.booking_seats %}{{ seat.row }}{{ seat.number }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong><small>{{ reservation.customer.username }} · {{ reservation.booking_count }} seat{{ reservation.booking_count|pluralize }} · TZS {{ reservation.booking_total|floatformat:0 }} · {{ reservation.created_at|date:"d M, H:i" }}</small></div><span class="staff-state {% if reservation.status == 'CONFIRMED' %}is-live{% endif %}">{{ reservation.get_status_display|upper }}</span></div>
       {% empty %}<div class="staff-empty">No reservations have been made yet.</div>{% endfor %}
     </section>
   </div>
