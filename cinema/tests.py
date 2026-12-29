@@ -163,3 +163,19 @@ class CinemaFlowTests(TestCase):
         })
         self.assertEqual(response.status_code, 302)
         self.assertTrue(Movie.objects.filter(slug="midnight-signal", is_published=True).exists())
+
+    def test_staff_can_schedule_a_screening(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("staff_screening_create"), {
+            "movie": self.movie.pk,
+            "hall": self.hall.pk,
+            "starts_at": "2027-01-10T18:00",
+            "ends_at": "2027-01-10T20:00",
+            "is_published": "on",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Screening.objects.filter(
+            movie=self.movie, hall=self.hall, starts_at__date="2027-01-10", is_published=True
+        ).exists())
