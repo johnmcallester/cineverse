@@ -15,6 +15,7 @@ class CinemaFlowTests(TestCase):
         self.movie = Movie.objects.create(title="Test Film",slug="test-film",synopsis="A test synopsis.",is_published=True)
         self.hall = Hall.objects.create(name="Test Hall")
         self.seat = Seat.objects.create(hall=self.hall,row="A",number=1,tier=Seat.Tier.NORMAL,price=8000)
+        self.second_seat = Seat.objects.create(hall=self.hall,row="A",number=2,tier=Seat.Tier.NORMAL,price=8000)
         self.screening = Screening.objects.create(
             movie=self.movie,hall=self.hall,starts_at=timezone.now()+timedelta(days=2),
             ends_at=timezone.now()+timedelta(days=2,hours=2),is_published=True
@@ -96,3 +97,69 @@ class CinemaFlowTests(TestCase):
         self.assertEqual(hall.seats.filter(tier=Seat.Tier.NORMAL, price=8000).count(), 55)
         self.assertEqual(hall.seats.filter(tier=Seat.Tier.PREMIUM, price=12000).count(), 33)
         self.assertEqual(hall.seats.filter(tier=Seat.Tier.VIP, price=18000).count(), 33)
+
+    def test_multi_seat_selection_creates_one_grouped_booking(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("seat_selection", args=[self.screening.pk]), {
+            "seats": [self.seat.pk, self.second_seat.pk]
+        })
+        self.assertEqual(response.status_code, 302)
+        reservations = Reservation.objects.filter(customer=self.user)
+        self.assertEqual(reservations.count(), 2)
+        self.assertEqual(reservations.values("booking_reference").distinct().count(), 1)
+        detail = self.client.get(response.url)
+        self.assertContains(detail, "A1")
+        self.assertContains(detail, "A2")
+        self.assertContains(detail, "TZS 16000")
+
+    def test_cancelling_grouped_booking_releases_every_seat(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("seat_selection", args=[self.screening.pk]), {
+            "seats": [self.seat.pk, self.second_seat.pk]
+        })
+        first = Reservation.objects.get(customer=self.user, seat=self.seat)
+        self.client.post(reverse("reservation_detail", args=[first.reference]))
+        self.assertEqual(
+            Reservation.objects.filter(customer=self.user, status=Reservation.Status.CANCELLED).count(), 2
+        )
+        self.assertEqual(
+            Reservation.objects.filter(customer=self.user, status=Reservation.Status.CONFIRMED).count(), 0
+        )
+
+    def test_customer_history_displays_grouped_booking_once(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("seat_selection", args=[self.screening.pk]), {
+            "seats": [self.seat.pk, self.second_seat.pk]
+        })
+        response = self.client.get(reverse("my_reservations"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["reservations"]), 1)
+        self.assertEqual(response.context["reservations"][0].booking_count, 2)
+
+    def test_staff_dashboard_is_restricted_to_staff(self):
+        response = self.client.get(reverse("staff_dashboard"))
+        self.assertEqual(response.status_code, 302)
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("staff_dashboard"))
+        self.assertEqual(response.status_code, 302)
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        response = self.client.get(reverse("staff_dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Staff")
+
+    def test_staff_can_create_a_film_from_the_console(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("staff_movie_create"), {
+            "title": "Midnight Signal",
+            "slug": "midnight-signal",
+            "synopsis": "A late-night mystery.",
+            "genre": "Thriller",
+            "runtime_minutes": 110,
+            "age_rating": "16",
+            "is_published": "on",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Movie.objects.filter(slug="midnight-signal", is_published=True).exists())
