@@ -79,11 +79,16 @@ def reservation_reference():
     alphabet = string.ascii_uppercase + string.digits
     return "CV-" + "".join(secrets.choice(alphabet) for _ in range(10))
 
+def booking_reference():
+    alphabet = string.ascii_uppercase + string.digits
+    return "CVB-" + "".join(secrets.choice(alphabet) for _ in range(10))
+
 class Reservation(models.Model):
     class Status(models.TextChoices):
         CONFIRMED = "CONFIRMED", "Confirmed"
         CANCELLED = "CANCELLED", "Cancelled"
     reference = models.CharField(max_length=13, unique=True, default=reservation_reference, editable=False)
+    booking_reference = models.CharField(max_length=14, default=booking_reference, editable=False, db_index=True)
     screening = models.ForeignKey(Screening, on_delete=models.PROTECT, related_name="reservations")
     seat = models.ForeignKey(Seat, on_delete=models.PROTECT, related_name="reservations")
     customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="reservations")
