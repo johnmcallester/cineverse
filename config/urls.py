@@ -6,6 +6,10 @@ from cinema import views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("staff/", views.staff_dashboard, name="staff_dashboard"),
+    path("staff/films/new/", views.staff_movie_create, name="staff_movie_create"),
+    path("staff/films/<int:movie_id>/edit/", views.staff_movie_update, name="staff_movie_update"),
+    path("staff/screenings/new/", views.staff_screening_create, name="staff_screening_create"),
     path("", views.home, name="home"),
     path("accounts/signup/", views.signup, name="signup"),
     path("account/reservations/", views.my_reservations, name="my_reservations"),
