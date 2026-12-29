@@ -1,11 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required
-from .forms import CustomerCreationForm
+from django.contrib.auth.decorators import login_required, user_passes_test
+from .forms import CustomerCreationForm, StaffMovieForm, StaffScreeningForm
 from django.db import IntegrityError, transaction
+from django.db.models import Count, Sum
+from django.utils.timezone import localdate
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from .models import Movie, Reservation, Screening
+from .models import Hall, Movie, Reservation, Screening
 
 def home(request):
     movies = Movie.objects.filter(is_published=True)
@@ -103,3 +105,64 @@ def reservation_detail(request,reference):
                     messages.success(request,"Reservation cancelled. The seat is available again.")
         return redirect("reservation_detail",reference=reference)
     return render(request,"cinema/reservation_detail.html",{"reservation":reservation})
+
+
+def staff_required(view_func):
+    return user_passes_test(lambda user: user.is_authenticated and user.is_staff)(view_func)
+
+@staff_required
+def staff_dashboard(request):
+    today = localdate()
+    today_screenings = Screening.objects.filter(starts_at__date=today).select_related("movie", "hall").order_by("starts_at")
+    recent_reservations = Reservation.objects.select_related(
+        "customer", "screening__movie", "screening__hall", "seat"
+    ).order_by("-created_at")[:10]
+    context = {
+        "published_movies": Movie.objects.filter(is_published=True).count(),
+        "total_movies": Movie.objects.count(),
+        "active_screenings": Screening.objects.filter(
+            is_published=True, starts_at__gte=timezone.now()
+        ).count(),
+        "confirmed_reservations": Reservation.objects.filter(status=Reservation.Status.CONFIRMED).count(),
+        "today_screenings": today_screenings,
+        "recent_reservations": recent_reservations,
+        "today": today,
+    }
+    return render(request, "staff/dashboard.html", context)
+
+@staff_required
+def staff_movie_create(request):
+    form = StaffMovieForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        movie = form.save()
+        messages.success(request, f"{movie.title} was saved to the catalogue.")
+        return redirect("staff_dashboard")
+    return render(request, "staff/form.html", {
+        "form": form, "page_title": "Add a film", "eyebrow": "CATALOGUE MANAGEMENT",
+        "back_url": "staff_dashboard", "submit_label": "Save film",
+    })
+
+@staff_required
+def staff_movie_update(request, movie_id):
+    movie = get_object_or_404(Movie, pk=movie_id)
+    form = StaffMovieForm(request.POST or None, instance=movie)
+    if request.method == "POST" and form.is_valid():
+        movie = form.save()
+        messages.success(request, f"{movie.title} was updated.")
+        return redirect("staff_dashboard")
+    return render(request, "staff/form.html", {
+        "form": form, "page_title": "Edit film", "eyebrow": "CATALOGUE MANAGEMENT",
+        "back_url": "staff_dashboard", "submit_label": "Save changes",
+    })
+
+@staff_required
+def staff_screening_create(request):
+    form = StaffScreeningForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        screening = form.save()
+        messages.success(request, f"Screening for {screening.movie.title} was created.")
+        return redirect("staff_dashboard")
+    return render(request, "staff/form.html", {
+        "form": form, "page_title": "Schedule a screening", "eyebrow": "SHOWTIME MANAGEMENT",
+        "back_url": "staff_dashboard", "submit_label": "Create screening",
+    })
