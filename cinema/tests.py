@@ -208,3 +208,16 @@ class CinemaFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["bookings"]), 1)
         self.assertEqual(response.context["bookings"][0].booking_count, 2)
+
+    def test_staff_ledger_search_by_seat_reference_keeps_whole_booking(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("seat_selection", args=[self.screening.pk]), {
+            "seats": [self.seat.pk, self.second_seat.pk]
+        })
+        seat_reference = Reservation.objects.get(customer=self.user, seat=self.seat).reference
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        response = self.client.get(reverse("staff_reservations"), {"q": seat_reference})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["bookings"]), 1)
+        self.assertEqual(response.context["bookings"][0].booking_count, 2)
