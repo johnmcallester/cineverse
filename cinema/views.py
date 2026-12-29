@@ -141,18 +141,37 @@ def staff_required(view_func):
 @staff_required
 def staff_dashboard(request):
     today = localdate()
-    today_screenings = Screening.objects.filter(starts_at__date=today).select_related("movie", "hall").order_by("starts_at")
-    recent_reservations = Reservation.objects.select_related(
+    today_screenings = Screening.objects.filter(
+        starts_at__date=today
+    ).select_related("movie", "hall").order_by("starts_at")
+    recent_records = Reservation.objects.select_related(
         "customer", "screening__movie", "screening__hall", "seat"
-    ).order_by("-created_at")[:10]
+    ).order_by("-created_at")
+    recent_reservations = []
+    seen_bookings = set()
+    for item in recent_records:
+        key = item.booking_reference or item.reference
+        if key in seen_bookings:
+            continue
+        seen_bookings.add(key)
+        group = list(recent_records.filter(booking_reference=item.booking_reference)) if item.booking_reference else [item]
+        item.booking_seats = [entry.seat for entry in group]
+        item.booking_count = len(group)
+        item.booking_total = sum(entry.price_snapshot for entry in group)
+        recent_reservations.append(item)
+        if len(recent_reservations) == 10:
+            break
     context = {
         "published_movies": Movie.objects.filter(is_published=True).count(),
         "movies": Movie.objects.all(),
         "total_movies": Movie.objects.count(),
         "active_screenings": Screening.objects.filter(
-            is_published=True, starts_at__gte=timezone.now()
+            is_published=True, starts_at__gte=timezone.now(),
+            movie__is_published=True, hall__is_active=True
         ).count(),
-        "confirmed_reservations": Reservation.objects.filter(status=Reservation.Status.CONFIRMED).count(),
+        "confirmed_reservations": Reservation.objects.filter(
+            status=Reservation.Status.CONFIRMED
+        ).values("booking_reference").distinct().count(),
         "today_screenings": today_screenings,
         "recent_reservations": recent_reservations,
         "today": today,
