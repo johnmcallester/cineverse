@@ -179,3 +179,32 @@ class CinemaFlowTests(TestCase):
         self.assertTrue(Screening.objects.filter(
             movie=self.movie, hall=self.hall, starts_at__date="2027-01-10", is_published=True
         ).exists())
+
+    def test_staff_can_edit_a_screening(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("staff_screening_update", args=[self.screening.pk]), {
+            "movie": self.movie.pk,
+            "hall": self.hall.pk,
+            "starts_at": "2027-01-11T18:00",
+            "ends_at": "2027-01-11T20:00",
+            "is_published": "on",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.screening.refresh_from_db()
+        self.assertEqual(timezone.localtime(self.screening.starts_at).date().isoformat(), "2027-01-11")
+        self.assertTrue(self.screening.is_published)
+
+    def test_staff_can_search_grouped_bookings(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("seat_selection", args=[self.screening.pk]), {
+            "seats": [self.seat.pk, self.second_seat.pk]
+        })
+        group_ref = Reservation.objects.filter(customer=self.user).first().booking_reference
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        response = self.client.get(reverse("staff_reservations"), {"q": group_ref})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["bookings"]), 1)
+        self.assertEqual(response.context["bookings"][0].booking_count, 2)
