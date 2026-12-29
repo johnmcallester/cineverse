@@ -1,3 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Reservation {{ reservation.reference }} — Cineverse{% endblock %}
-{% block content %}<section class="reservation-page"><span class="eyebrow">YOUR CINEMA MOMENT IS BOOKED</span><div class="reservation-ticket"><div class="ticket-main"><span class="ticket-overline">CINEVERSE · ADMISSION</span><h1>{{ reservation.screening.movie.title }}</h1><p>{{ reservation.screening.starts_at|date:"l, d F Y · H:i" }}</p><div class="ticket-details"><div><small>HALL</small><strong>{{ reservation.screening.hall.name }}</strong></div><div><small>SEAT</small><strong>{{ reservation.seat.row }}{{ reservation.seat.number }} · {{ reservation.seat.get_tier_display }}</strong></div><div><small>PRICE</small><strong>TZS {{ reservation.price_snapshot|floatformat:0 }}</strong></div></div></div><div class="ticket-stub"><small>BOOKING REFERENCE</small><strong>{{ reservation.reference }}</strong><span class="status-pill status-{{ reservation.status|lower }}">{{ reservation.get_status_display }}</span></div></div><p class="payment-note">Payment is due at the cinema. Keep your booking reference for admission.</p>{% if reservation.status == "CONFIRMED" %}<form method="post" class="cancel-form">{% csrf_token %}<button class="button button-quiet" type="submit">Cancel reservation</button></form>{% endif %}<a class="back-link" href="{% url 'home' %}">← BACK TO CINEVERSE</a></section>{% endblock %}
+{% block title %}Booking {{ reservation.booking_reference|default:reservation.reference }} — Cineverse{% endblock %}
+{% block content %}
+<section class="reservation-page">
+  <span class="eyebrow">YOUR CINEMA MOMENT IS BOOKED</span>
+  <div class="reservation-ticket">
+    <div class="ticket-main">
+      <span class="ticket-overline">CINEVERSE · ADMISSION</span>
+      <h1>{{ reservation.screening.movie.title }}</h1>
+      <p>{{ reservation.screening.starts_at|date:"l, d F Y · H:i" }}</p>
+      <div class="ticket-details">
+        <div><small>HALL</small><strong>{{ reservation.screening.hall.name }}</strong></div>
+        <div class="ticket-seat-list"><small>SEATS · {{ reservations|length }}</small>{% for item in reservations %}<strong>{{ item.seat.row }}{{ item.seat.number }} · {{ item.seat.get_tier_display }}</strong>{% endfor %}</div>
+        <div><small>TOTAL DUE</small><strong>TZS {{ total_price|floatformat:0 }}</strong></div>
+      </div>
+    </div>
+    <div class="ticket-stub">
+      <small>BOOKING REFERENCE</small>
+      <strong>{{ reservation.booking_reference|default:reservation.reference }}</strong>
+      <span class="status-pill status-{{ reservation.status|lower }}">{{ reservation.get_status_display }}</span>
+      <small>{{ reservations|length }} SEAT{{ reservations|length|pluralize|upper }} RESERVED</small>
+    </div>
+  </div>
+  <p class="payment-note">Payment is due at the cinema. Keep your booking reference for admission.</p>
+  {% if reservation.status == "CONFIRMED" %}<form method="post" class="cancel-form">{% csrf_token %}<button class="button button-quiet" type="submit">Cancel entire booking</button></form>{% endif %}
+  <a class="back-link" href="{% url 'my_reservations' %}">← MY RESERVATIONS</a>
+</section>
+{% endblock %}
