@@ -3,6 +3,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required, user_passes_test
 from .forms import CustomerCreationForm, StaffMovieForm, StaffScreeningForm
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils.timezone import localdate
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -144,6 +145,9 @@ def staff_dashboard(request):
     today_screenings = Screening.objects.filter(
         starts_at__date=today
     ).select_related("movie", "hall").order_by("starts_at")
+    upcoming_screenings = Screening.objects.filter(
+        starts_at__gte=timezone.now()
+    ).select_related("movie", "hall").order_by("starts_at")[:12]
     recent_records = Reservation.objects.select_related(
         "customer", "screening__movie", "screening__hall", "seat"
     ).order_by("-created_at")
@@ -173,6 +177,7 @@ def staff_dashboard(request):
             status=Reservation.Status.CONFIRMED
         ).values("booking_reference").distinct().count(),
         "today_screenings": today_screenings,
+        "upcoming_screenings": upcoming_screenings,
         "recent_reservations": recent_reservations,
         "today": today,
     }
@@ -213,4 +218,53 @@ def staff_screening_create(request):
     return render(request, "staff/form.html", {
         "form": form, "page_title": "Schedule a screening", "eyebrow": "SHOWTIME MANAGEMENT",
         "back_url": "staff_dashboard", "submit_label": "Create screening",
+    })
+
+
+@staff_required
+def staff_screening_update(request, screening_id):
+    screening = get_object_or_404(Screening.objects.select_related("movie", "hall"), pk=screening_id)
+    form = StaffScreeningForm(request.POST or None, instance=screening)
+    if request.method == "POST" and form.is_valid():
+        screening = form.save()
+        messages.success(request, f"Screening for {screening.movie.title} was updated.")
+        return redirect("staff_dashboard")
+    return render(request, "staff/form.html", {
+        "form": form, "page_title": "Edit screening", "eyebrow": "SHOWTIME MANAGEMENT",
+        "back_url": "staff_dashboard", "submit_label": "Save screening",
+    })
+
+@staff_required
+def staff_reservations(request):
+    status = request.GET.get("status", "")
+    query = request.GET.get("q", "").strip()
+    records = Reservation.objects.select_related(
+        "customer", "screening__movie", "screening__hall", "seat"
+    )
+    if status in Reservation.Status.values:
+        records = records.filter(status=status)
+    if query:
+        records = records.filter(
+            Q(reference__icontains=query) |
+            Q(booking_reference__icontains=query) |
+            Q(customer__username__icontains=query) |
+            Q(customer__email__icontains=query) |
+            Q(screening__movie__title__icontains=query)
+        )
+    records = records.order_by("-created_at")
+    bookings = []
+    seen = set()
+    for item in records:
+        key = item.booking_reference or item.reference
+        if key in seen:
+            continue
+        seen.add(key)
+        group = list(records.filter(booking_reference=item.booking_reference)) if item.booking_reference else [item]
+        item.booking_seats = [entry.seat for entry in group]
+        item.booking_count = len(group)
+        item.booking_total = sum(entry.price_snapshot for entry in group)
+        bookings.append(item)
+    return render(request, "staff/reservations.html", {
+        "bookings": bookings, "query": query, "selected_status": status,
+        "status_choices": Reservation.Status.choices,
     })
