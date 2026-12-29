@@ -238,9 +238,10 @@ def staff_screening_update(request, screening_id):
 def staff_reservations(request):
     status = request.GET.get("status", "")
     query = request.GET.get("q", "").strip()
-    records = Reservation.objects.select_related(
+    all_records = Reservation.objects.select_related(
         "customer", "screening__movie", "screening__hall", "seat"
     )
+    records = all_records
     if status in Reservation.Status.values:
         records = records.filter(status=status)
     if query:
@@ -259,7 +260,7 @@ def staff_reservations(request):
         if key in seen:
             continue
         seen.add(key)
-        group = list(records.filter(booking_reference=item.booking_reference)) if item.booking_reference else [item]
+        group = list(all_records.filter(booking_reference=item.booking_reference)) if item.booking_reference else [item]
         item.booking_seats = [entry.seat for entry in group]
         item.booking_count = len(group)
         item.booking_total = sum(entry.price_snapshot for entry in group)
