@@ -18,7 +18,7 @@ python manage.py runserver
 ```
 Visit `http://127.0.0.1:8000/`, `/staff/`, and `/admin/`. The superuser created above can access the staff console and Django Admin. To grant a normal account staff access, set `is_staff=True` for that user in Django Admin. Set a strong `SECRET_KEY` in `.env`; never commit real secrets.
 
-The staff console supports adding/editing films, publishing catalogue entries, scheduling screenings, and reviewing today's programme and recent reservations. Advanced user, hall, seat, and reservation administration remains in Django Admin.
+The staff console supports adding/editing films, publishing catalogue entries, creating/editing screenings, reviewing today's programme and upcoming showtimes, and searching/filtering the grouped booking ledger. Advanced user, hall, seat, and reservation administration remains in Django Admin.
 
 ## Inventory model
 Run `python manage.py bootstrap_hall` after migrations to create the initial Grand Hall with 11 rows (A–K), 11 seats per row: A–E NORMAL (TZS 8,000), F–H PREMIUM (TZS 12,000), I–K VIP (TZS 18,000). The command is idempotent. Physical seats belong to halls; reservations and availability belong to screenings.
