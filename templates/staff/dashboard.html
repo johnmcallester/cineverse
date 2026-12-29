@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Staff console — Cineverse{% endblock %}
+{% block content %}
+<section class="staff-shell">
+  <div class="staff-heading">
+    <div><span class="eyebrow">CINEVERSE OPERATIONS · {{ today|date:"l, d F Y" }}</span><h1>Staff <em>console.</em></h1><p>Manage the catalogue, schedule showtimes, and monitor reservations.</p></div>
+    <div class="staff-actions"><a class="button button-primary" href="{% url 'staff_screening_create' %}">＋ Schedule screening</a><a class="button button-quiet" href="{% url 'staff_movie_create' %}">＋ Add film</a></div>
+  </div>
+  <div class="staff-stats">
+    <article class="staff-stat"><span>PUBLISHED FILMS</span><strong>{{ published_movies }}</strong><small>{{ total_movies }} in catalogue</small></article>
+    <article class="staff-stat"><span>UPCOMING SHOWTIMES</span><strong>{{ active_screenings }}</strong><small>Published screenings</small></article>
+    <article class="staff-stat"><span>CONFIRMED BOOKINGS</span><strong>{{ confirmed_reservations }}</strong><small>All scheduled dates</small></article>
+  </div>
+  <div class="staff-columns">
+    <section class="staff-panel">
+      <div class="staff-panel-head"><div><span class="eyebrow">TODAY'S PROGRAMME</span><h2>On the <em>schedule.</em></h2></div><a href="{% url 'staff_screening_create' %}">ADD SHOWTIME ↗</a></div>
+      {% for screening in today_screenings %}
+      <div class="staff-list-row"><div class="staff-time">{{ screening.starts_at|date:"H:i" }}</div><div class="staff-row-main"><strong>{{ screening.movie.title }}</strong><small>{{ screening.hall.name }} · Ends {{ screening.ends_at|date:"H:i" }}</small></div><span class="staff-state {% if screening.is_published %}is-live{% endif %}">{% if screening.is_published %}PUBLISHED{% else %}DRAFT{% endif %}</span></div>
+      {% empty %}<div class="staff-empty">No screenings scheduled for today.</div>{% endfor %}
+    </section>
+    <section class="staff-panel">
+      <div class="staff-panel-head"><div><span class="eyebrow">LATEST ACTIVITY</span><h2>Recent <em>reservations.</em></h2></div><a href="{% url 'staff_reservations' %}">VIEW ALL ↗</a></div>
+      {% for reservation in recent_reservations %}
+      <div class="staff-list-row"><div class="staff-ref">{{ reservation.reference|slice:":8" }}</div><div class="staff-row-main"><strong>{{ reservation.screening.movie.title }} · {% for seat in reservation.booking_seats %}{{ seat.row }}{{ seat.number }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong><small>{{ reservation.customer.username }} · {{ reservation.booking_count }} seat{{ reservation.booking_count|pluralize }} · TZS {{ reservation.booking_total|floatformat:0 }} · {{ reservation.created_at|date:"d M, H:i" }}</small></div><span class="staff-state {% if reservation.status == 'CONFIRMED' %}is-live{% endif %}">{{ reservation.get_status_display|upper }}</span></div>
+      {% empty %}<div class="staff-empty">No reservations have been made yet.</div>{% endfor %}
+    </section>
+  </div>
+  <section class="staff-panel staff-upcoming">
+    <div class="staff-panel-head"><div><span class="eyebrow">SCHEDULE MANAGEMENT</span><h2>Upcoming <em>showtimes.</em></h2></div><a href="{% url 'staff_screening_create' %}">ADD SHOWTIME ↗</a></div>
+    {% for screening in upcoming_screenings %}
+    <div class="staff-list-row"><div class="staff-time">{{ screening.starts_at|date:"d M" }}<small class="staff-time-small">{{ screening.starts_at|date:"H:i" }}</small></div><div class="staff-row-main"><strong>{{ screening.movie.title }}</strong><small>{{ screening.hall.name }} · Ends {{ screening.ends_at|date:"H:i" }}</small></div><span class="staff-state {% if screening.is_published %}is-live{% endif %}">{% if screening.is_published %}PUBLISHED{% else %}DRAFT{% endif %}</span><a class="staff-edit" href="{% url 'staff_screening_update' screening.id %}">EDIT ↗</a></div>
+    {% empty %}<div class="staff-empty">No upcoming screenings have been scheduled.</div>{% endfor %}
+  </section>
+  <section class="staff-panel staff-catalogue">
+    <div class="staff-panel-head"><div><span class="eyebrow">FILM CATALOGUE</span><h2>Manage your <em>films.</em></h2></div><a href="{% url 'staff_movie_create' %}">ADD FILM ↗</a></div>
+    {% for movie in movies %}
+    <div class="staff-list-row"><div class="staff-poster" {% if movie.poster_url %}style="background-image:url('{{ movie.poster_url }}')"{% endif %}></div><div class="staff-row-main"><strong>{{ movie.title }}</strong><small>{{ movie.genre|default:"Genre not set" }} · {{ movie.runtime_minutes }} min</small></div><span class="staff-state {% if movie.is_published %}is-live{% endif %}">{% if movie.is_published %}PUBLISHED{% else %}DRAFT{% endif %}</span><a class="staff-edit" href="{% url 'staff_movie_update' movie.id %}">EDIT ↗</a></div>
+    {% empty %}<div class="staff-empty">Your catalogue is empty. Add the first film to get started.</div>{% endfor %}
+  </section>
+  <p class="staff-footnote">Operational access is restricted to authenticated staff accounts. For advanced user, hall, and reservation administration, use <a href="{% url 'admin:index' %}">Django Admin ↗</a>.</p>
+</section>
+{% endblock %}

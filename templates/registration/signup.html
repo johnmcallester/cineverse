@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Create account — Cineverse{% endblock %}
+{% block content %}<section class="auth-page"><span class="eyebrow">YOUR NEXT NIGHT OUT STARTS HERE</span><h1>Join the <em>story.</em></h1><p>Create an account to choose seats and manage reservations.</p><form method="post" class="auth-form">{% csrf_token %}{{ form.as_p }}<button class="button button-primary" type="submit">Create account <span>↗</span></button></form><p class="auth-switch">Already a member? <a href="{% url 'login' %}">Sign in</a></p></section>{% endblock %}

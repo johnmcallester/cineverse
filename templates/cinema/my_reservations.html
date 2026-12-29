@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}My reservations — Cineverse{% endblock %}
+{% block content %}
+<section class="booking-section">
+  <div class="section-heading"><div><span class="eyebrow">YOUR CINEVERSE ACCOUNT</span><h2>My <em>reservations.</em></h2></div><a class="back-link" href="{% url 'home' %}">← EXPLORE FILMS</a></div>
+  {% for r in reservations %}
+  <a class="session-card history-card" href="{% url 'reservation_detail' r.reference %}">
+    <div><span class="session-day">{{ r.screening.starts_at|date:"D, d M Y · H:i" }}</span><strong>{{ r.screening.movie.title }}</strong><span class="session-hall">{{ r.screening.hall.name }} · {% for seat in r.booking_seats %}{{ seat.row }}{{ seat.number }}{% if not forloop.last %}, {% endif %}{% endfor %} · {{ r.booking_count }} seat{{ r.booking_count|pluralize }}</span></div>
+    <span class="history-meta"><span class="status-pill status-{{ r.status|lower }}">{{ r.get_status_display }}</span><small>TZS {{ r.booking_total|floatformat:0 }}</small></span>
+    <span class="showtime-arrow">↗</span>
+  </a>
+  {% empty %}
+  <div class="empty-state"><h3>No reservations yet.</h3><p>Your next cinema night is waiting to be booked.</p><a class="button button-primary" href="{% url 'home' %}">Explore films <span>↗</span></a></div>
+  {% endfor %}
+</section>
+{% endblock %}

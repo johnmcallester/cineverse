@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Sign in — Cineverse{% endblock %}
+{% block content %}<section class="auth-page"><span class="eyebrow">WELCOME BACK</span><h1>Come on <em>in.</em></h1><p>Sign in to reserve your place.</p><form method="post" class="auth-form">{% csrf_token %}{{ form.as_p }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button class="button button-primary" type="submit">Sign in <span>↗</span></button></form></section>{% endblock %}
