@@ -1,0 +1,21 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0c10">
+<title>{% block title %}Cineverse — Cinema, reimagined{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/site.css' %}">{% block extra_head %}{% endblock %}
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="{% url 'home' %}"><span class="brand-mark">C</span><span>CINEVERSE</span></a>
+<nav class="main-nav" aria-label="Main navigation"><a href="{% url 'home' %}#films">Explore films</a><a href="{% url 'home' %}#showtimes">Showtimes</a></nav>
+<div class="header-actions">
+{% if user.is_authenticated %}<a class="user-greeting" href="{% url 'my_reservations' %}">My reservations</a><span class="user-greeting">Hi, {{ user.first_name|default:user.username }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-quiet button-small">Sign out</button></form>
+{% else %}<a class="button button-quiet button-small" href="{% url 'login' %}">Sign in</a><a class="button button-primary button-small" href="{% url 'signup' %}">Create account</a>{% endif %}
+</div></header>
+<main>{% if messages %}<div class="message-stack">{% for message in messages %}<div class="notice notice-{{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% block content %}{% endblock %}</main>
+<footer class="site-footer"><a class="brand brand-footer" href="{% url 'home' %}"><span class="brand-mark">C</span><span>CINEVERSE</span></a><span>Big stories. Better seats. Unforgettable nights.</span><span>© {% now "Y" %} Cineverse</span></footer>
+</body></html>
