@@ -48,6 +48,7 @@ class Migration(migrations.Migration):
         migrations.CreateModel(name="Reservation",fields=[
             ("id",models.BigAutoField(auto_created=True,primary_key=True,serialize=False,verbose_name="ID")),
             ("reference",models.CharField(default=cinema.models.reservation_reference,editable=False,max_length=13,unique=True)),
+            ("booking_reference",models.CharField(db_index=True,default=cinema.models.booking_reference,editable=False,max_length=14)),
             ("status",models.CharField(choices=[("CONFIRMED","Confirmed"),("CANCELLED","Cancelled")],default="CONFIRMED",max_length=12)),
             ("price_snapshot",models.PositiveIntegerField(help_text="Price snapshot in TZS.")),
             ("created_at",models.DateTimeField(auto_now_add=True)),
