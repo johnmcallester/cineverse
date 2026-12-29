@@ -119,6 +119,7 @@ def staff_dashboard(request):
     ).order_by("-created_at")[:10]
     context = {
         "published_movies": Movie.objects.filter(is_published=True).count(),
+        "movies": Movie.objects.all(),
         "total_movies": Movie.objects.count(),
         "active_screenings": Screening.objects.filter(
             is_published=True, starts_at__gte=timezone.now()
