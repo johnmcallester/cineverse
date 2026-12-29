@@ -3,7 +3,7 @@
 {% block content %}
 <section class="staff-form-shell">
   <a class="back-link" href="{% url back_url %}">← BACK TO STAFF CONSOLE</a>
-  <div class="staff-form-heading"><span class="eyebrow">{{ eyebrow }}</span><h1>{{ page_title|safe }}<em>.</em></h1><p>Complete the details below. Changes are saved only after validation succeeds.</p></div>
+  <div class="staff-form-heading"><span class="eyebrow">{{ eyebrow }}</span><h1>{{ page_title }}<em>.</em></h1><p>Complete the details below. Changes are saved only after validation succeeds.</p></div>
   <form method="post" class="staff-form">{% csrf_token %}
     {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
     {% for field in form %}
