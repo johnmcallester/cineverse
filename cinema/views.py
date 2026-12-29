@@ -41,9 +41,23 @@ def signup(request):
 
 @login_required
 def my_reservations(request):
-    reservations = Reservation.objects.filter(customer=request.user).select_related(
+    records = Reservation.objects.filter(customer=request.user).select_related(
         "screening__movie", "screening__hall", "seat"
     )
+    reservations = []
+    seen = set()
+    for item in records:
+        key = item.booking_reference or item.reference
+        if key in seen:
+            continue
+        seen.add(key)
+        group = [item] if not item.booking_reference else list(
+            records.filter(booking_reference=item.booking_reference).order_by("seat__row","seat__number")
+        )
+        item.booking_seats = [entry.seat for entry in group]
+        item.booking_total = sum(entry.price_snapshot for entry in group)
+        item.booking_count = len(group)
+        reservations.append(item)
     return render(request, "cinema/my_reservations.html", {"reservations": reservations})
 
 @login_required
