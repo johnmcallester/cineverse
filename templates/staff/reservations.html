@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Reservations — Staff console{% endblock %}
+{% block content %}
+<section class="staff-shell">
+  <a class="back-link" href="{% url 'staff_dashboard' %}">← STAFF CONSOLE</a>
+  <div class="staff-heading staff-reservation-heading"><div><span class="eyebrow">CINEVERSE OPERATIONS</span><h1>Booking <em>ledger.</em></h1><p>Search customer reservations and review grouped seat bookings.</p></div></div>
+  <form method="get" class="staff-search">
+    <input type="search" name="q" value="{{ query }}" placeholder="Search booking reference, customer, email or film">
+    <select name="status"><option value="">All statuses</option>{% for value,label in status_choices %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button class="button button-primary" type="submit">Filter ↗</button>
+    {% if query or selected_status %}<a class="button button-quiet" href="{% url 'staff_reservations' %}">Clear</a>{% endif %}
+  </form>
+  <section class="staff-panel staff-ledger">
+    <div class="staff-panel-head"><div><span class="eyebrow">RESERVATION RECORDS</span><h2>All <em>bookings.</em></h2></div><span class="ledger-count">{{ bookings|length }} results</span></div>
+    {% for booking in bookings %}
+    <article class="ledger-row">
+      <div class="ledger-ref"><small>BOOKING REFERENCE</small><strong>{{ booking.booking_reference|default:booking.reference }}</strong></div>
+      <div class="ledger-main"><strong>{{ booking.screening.movie.title }}</strong><small>{{ booking.customer.username }} · {{ booking.customer.email|default:"No email" }}</small><small>{{ booking.screening.starts_at|date:"D, d M Y · H:i" }} · {{ booking.screening.hall.name }}</small></div>
+      <div class="ledger-seats"><small>{{ booking.booking_count }} SEAT{{ booking.booking_count|pluralize }}</small><strong>{% for seat in booking.booking_seats %}{{ seat.row }}{{ seat.number }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong></div>
+      <div class="ledger-total"><small>TOTAL DUE</small><strong>TZS {{ booking.booking_total|floatformat:0 }}</strong><span class="staff-state {% if booking.status == 'CONFIRMED' %}is-live{% endif %}">{{ booking.get_status_display|upper }}</span></div>
+    </article>
+    {% empty %}<div class="staff-empty">No bookings match those filters.</div>{% endfor %}
+  </section>
+</section>
+{% endblock %}
